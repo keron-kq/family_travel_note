@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-cream text-ink antialiased;
+  }
+}
+
+@layer components {
+  .film-border {
+    @apply relative p-1 bg-white rounded-lg shadow-md;
+  }
+
+  .film-border::before {
+    content: "";
+    @apply absolute left-0 top-0 bottom-0 w-3 bg-film-strip opacity-30 rounded-l-lg;
+  }
+
+  .photo-card {
+    @apply bg-white p-2 rounded-lg shadow-md transition-all duration-300;
+    transform: rotate(-1deg);
+  }
+
+  .photo-card:hover {
+    transform: rotate(0deg) scale(1.02);
+    @apply shadow-lg;
+  }
+
+  .photo-card:nth-child(even) {
+    transform: rotate(1deg);
+  }
+
+  .photo-card:nth-child(even):hover {
+    transform: rotate(0deg) scale(1.02);
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 
+           bg-film-brown text-white rounded-full font-medium
+           transition-all duration-200 
+           hover:bg-film-warm hover:shadow-lg hover:-translate-y-0.5
+           active:translate-y-0 active:shadow-md;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-2.5 
+           bg-white text-film-brown border border-border rounded-full font-medium
+           transition-all duration-200 
+           hover:bg-cream hover:shadow-md hover:-translate-y-0.5;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 
+           text-ink-light rounded-full font-medium
+           transition-all duration-200 
+           hover:bg-white hover:text-ink hover:shadow-sm;
+  }
+
+  .card {
+    @apply bg-white rounded-xl shadow-sm border border-border/50 p-6;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2.5 bg-cream/50 border border-border rounded-lg 
+           text-ink placeholder:text-ink-light/50
+           focus:outline-none focus:ring-2 focus:ring-film-brown/30 focus:border-film-brown
+           transition-all duration-200;
+  }
+
+  .label {
+    @apply block text-sm font-medium text-ink-light mb-1.5;
+  }
+}
