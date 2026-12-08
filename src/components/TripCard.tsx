@@ -10,6 +10,7 @@ interface TripCardProps {
   endDate?: string | Date | null;
   coverImage?: string | null;
   momentCount: number;
+  href?: string;
 }
 
 export default function TripCard({
@@ -21,9 +22,10 @@ export default function TripCard({
   endDate,
   coverImage,
   momentCount,
+  href = `/trips/${id}`,
 }: TripCardProps) {
   return (
-    <Link href={`/trips/${id}`} className="group block">
+    <Link href={href} className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-film-brown">
       <div className="photo-card overflow-hidden">
         {/* 封面图 */}
         <div className="relative aspect-[4/3] bg-cream rounded overflow-hidden">

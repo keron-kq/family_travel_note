@@ -24,9 +24,9 @@ const config: Config = {
         border: "#E8E2DA",
       },
       fontFamily: {
-        serif: ["var(--font-noto-serif)", "Georgia", "serif"],
-        sans: ["var(--font-inter)", "sans-serif"],
-        hand: ["var(--font-caveat)", "cursive"],
+        serif: ['"Noto Serif SC"', "Georgia", "SimSun", "serif"],
+        sans: ["Inter", "system-ui", '"Microsoft YaHei"', "sans-serif"],
+        hand: ["Caveat", '"Segoe Print"', "Georgia", '"Microsoft YaHei"', "serif"],
       },
       backgroundImage: {
         "film-strip":

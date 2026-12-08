@@ -198,20 +198,7 @@ export default function LoginPage() {
           </div>
 
           <div className="border-t border-[#e5dccd] bg-[#f5ead9]/70 px-8 py-5 sm:px-9">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="font-hand text-base text-film-brown/70">
-                  Demo note
-                </p>
-                <p className="mt-1 text-xs text-ink-light">
-                  可直接登录查看京都和大理的旅行示例
-                </p>
-              </div>
-              <div className="text-right font-mono text-[11px] leading-relaxed text-film-brown/75">
-                <div>demo@family.travel</div>
-                <div>password123</div>
-              </div>
-            </div>
+            <Link href="/showcase" className="btn-secondary">浏览旅行示例</Link>
           </div>
         </div>
       </div>
