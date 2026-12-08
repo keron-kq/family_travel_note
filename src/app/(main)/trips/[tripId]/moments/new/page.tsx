@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import PhotoUpload from "@/components/PhotoUpload";
+import PhotoUpload, { type UploadedPhoto } from "@/components/PhotoUpload";
 
 export default function NewMomentPage() {
   const router = useRouter();
@@ -13,7 +13,7 @@ export default function NewMomentPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [savedMomentId, setSavedMomentId] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<{ id?: string; url: string; caption?: string }[]>([]);
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [coverPhotoId, setCoverPhotoId] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: "",

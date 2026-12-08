@@ -3,13 +3,8 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
-import PhotoUpload from "@/components/PhotoUpload";
+import PhotoUpload, { type UploadedPhoto } from "@/components/PhotoUpload";
 
-interface Photo {
-  id: string;
-  url: string;
-  caption?: string;
-}
 
 interface MomentData {
   id: string;
@@ -18,7 +13,7 @@ interface MomentData {
   location: string | null;
   happenedAt: string;
   coverPhotoId: string | null;
-  photos: Photo[];
+  photos: UploadedPhoto[];
 }
 
 export default function EditMomentPage() {
@@ -33,7 +28,7 @@ export default function EditMomentPage() {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [coverPhotoId, setCoverPhotoId] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: "",

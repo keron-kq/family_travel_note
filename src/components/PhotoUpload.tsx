@@ -2,10 +2,10 @@
 
 import { useState, useRef } from "react";
 
-interface UploadedPhoto {
+export interface UploadedPhoto {
   id?: string;
   url: string;
-  caption?: string;
+  caption?: string | null;
 }
 
 interface PhotoUploadProps {
