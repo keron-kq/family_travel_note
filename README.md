@@ -12,7 +12,15 @@ npm run build
 npm run start
 ```
 
-演示部署在构建和启动环境都设定 `SHOWCASE_ONLY=true`。公开入口为首页或 `/showcase`。展示数据随应用打包，可直接浏览旅程与节点内容。
+展示部署时，在构建与启动环境都设置 `SHOWCASE_ONLY=true`。例如在 PowerShell 中，安装依赖后执行：
+
+```powershell
+$env:SHOWCASE_ONLY = 'true'
+npm run build
+npm run start
+```
+
+打开 `http://localhost:3000`，首页将跳转到 `/showcase`。样本随应用打包，展示模式无需初始化业务数据库。
 
 ## 完整应用
 
