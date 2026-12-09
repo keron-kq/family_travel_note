@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Timeline from "@/components/Timeline";
+import TripJournalDownload from "@/components/TripJournalDownload";
 import TripCard from "@/components/TripCard";
 import { sampleTrips } from "@/lib/showcase-trips";
 
@@ -30,7 +31,10 @@ export default function ShowcasePage() {
       <div className="space-y-16">
         {sampleTrips.map((trip) => (
           <section key={trip.id} id={trip.id} className="scroll-mt-8" aria-labelledby={`${trip.id}-title`}>
-            <h2 className="mb-3 font-serif text-3xl font-bold" id={`${trip.id}-title`}>{trip.title}</h2>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif text-3xl font-bold" id={`${trip.id}-title`}>{trip.title}</h2>
+              <TripJournalDownload trip={trip} />
+            </div>
             <p className="mb-8 leading-7 text-ink-light">{trip.description}</p>
             <Timeline moments={trip.moments} />
           </section>

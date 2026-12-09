@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { formatDateRange, daysBetween } from "@/lib/utils";
+import TripJournalDownload from "@/components/TripJournalDownload";
 import Timeline from "@/components/Timeline";
 import TripActions from "./TripActions";
 
@@ -129,14 +130,24 @@ export default async function TripDetailPage({ params }: Props) {
 
       {/* 时间线 */}
       <section className="mb-10">
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-serif text-2xl font-bold text-ink">旅行时间线</h2>
-          <Link
-            href={`/trips/${trip.id}/moments/new`}
-            className="btn-primary text-sm"
-          >
-            + 添加节点
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <TripJournalDownload trip={{
+              title: trip.title,
+              city: trip.city,
+              country: trip.country,
+              description: trip.description,
+              startDate: trip.startDate.toISOString(),
+              endDate: trip.endDate?.toISOString(),
+              moments: momentsData.map(({ title, location, content, happenedAt }) => ({
+                title, location, content, happenedAt,
+              })),
+            }} />
+            <Link href={`/trips/${trip.id}/moments/new`} className="btn-primary text-sm">
+              + 添加节点
+            </Link>
+          </div>
         </div>
 
         <Timeline moments={momentsData} tripId={trip.id} />
