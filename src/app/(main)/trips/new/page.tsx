@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { photoAccept, uploadPhoto } from "@/lib/photo-upload";
 
 export default function NewTripPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [form, setForm] = useState({
     title: "",
@@ -24,30 +25,25 @@ export default function NewTripPage() {
   }
 
   async function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
 
-    setCoverPreview(URL.createObjectURL(file));
-
-    const formData = new FormData();
-    formData.append("file", file);
-
+    setError("");
+    setUploadingCover(true);
     try {
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setCoverUrl(data.url);
-      }
-    } catch {
-      console.error("Cover upload failed");
+      setCoverUrl((await uploadPhoto(file)).url);
+    } catch (error) {
+      setError(error instanceof TypeError ? "网络连接失败，请重试" : (error as Error).message);
+    } finally {
+      input.value = "";
+      setUploadingCover(false);
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (uploadingCover) return;
     setError("");
     setLoading(true);
 
@@ -102,14 +98,14 @@ export default function NewTripPage() {
             <div
               className={`relative w-full aspect-[21/9] rounded-xl overflow-hidden border-2 border-dashed 
                          transition-all ${
-                           coverPreview
+                           coverUrl
                              ? "border-transparent"
                              : "border-border hover:border-film-brown"
                          }`}
             >
-              {coverPreview ? (
+              {coverUrl ? (
                 <img
-                  src={coverPreview}
+                  src={coverUrl}
                   alt="封面预览"
                   className="w-full h-full object-cover"
                 />
@@ -136,7 +132,9 @@ export default function NewTripPage() {
             </div>
             <input
               type="file"
-              accept="image/*"
+              accept={photoAccept}
+                  disabled={uploadingCover}
+                  aria-label="上传旅行封面"
               onChange={handleCoverUpload}
               className="hidden"
             />
@@ -246,7 +244,7 @@ export default function NewTripPage() {
           </Link>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || uploadingCover}
             className="btn-primary disabled:opacity-50"
           >
             {loading ? "创建中..." : "创建旅行"}

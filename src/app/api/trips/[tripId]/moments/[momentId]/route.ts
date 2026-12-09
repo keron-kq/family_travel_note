@@ -55,13 +55,30 @@ export async function PUT(
     if (body.content !== undefined) data.content = body.content;
     if (body.location !== undefined) data.location = body.location;
     if (body.happenedAt !== undefined) data.happenedAt = new Date(body.happenedAt);
-    if (body.coverPhotoId !== undefined) data.coverPhotoId = body.coverPhotoId;
 
-    const moment = await prisma.moment.update({
-      where: { id: params.momentId },
-      data,
-      include: { photos: { orderBy: { sortOrder: "asc" } } },
+    if (body.coverPhotoId != null && typeof body.coverPhotoId !== "string") {
+      return NextResponse.json({ error: "封面编号无效" }, { status: 400 });
+    }
+    const moment = await prisma.$transaction(async (tx) => {
+      if (body.coverPhotoId !== undefined) {
+        if (body.coverPhotoId !== null) {
+          const cover = await tx.photo.findFirst({
+            where: { id: body.coverPhotoId, momentId: existing.id },
+            select: { id: true },
+          });
+          if (!cover) return null;
+        }
+        data.coverPhotoId = body.coverPhotoId;
+      }
+      return tx.moment.update({
+        where: { id: existing.id },
+        data,
+        include: { photos: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] } },
+      });
     });
+    if (!moment) {
+      return NextResponse.json({ error: "封面照片必须属于当前节点" }, { status: 400 });
+    }
 
     return NextResponse.json(moment);
   } catch {

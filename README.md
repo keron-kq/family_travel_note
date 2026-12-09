@@ -34,7 +34,7 @@ npm run dev
 
 访问 `http://localhost:3000` 并注册自己的账号。需要可操作的本地样本时，设置 `DEMO_SEED_PASSWORD` 为至少 12 字符的密码，再运行 `npm run db:seed`。示例账号为 `demo@family.travel`，重复运行会更新该账号密码，并保留已创建的样本。
 
-部署完整应用时，使用单实例 Node.js 服务。配置 `AUTH_URL`、`AUTH_SECRET` 和 SQLite 连接，执行数据库初始化后运行 `npm run build` 和 `npm run start`。SQLite 数据库与 `public/uploads/` 都需持久化。当前上传文件按静态资源提供，含家庭照片的完整实例应通过可信内网或访问受控的入口使用。
+部署完整应用时，使用单实例 Node.js 服务。配置 `AUTH_URL`、`AUTH_SECRET` 和 SQLite 连接，执行数据库初始化后运行 `npm run build` 和 `npm run start`。SQLite 数据库与 `data/uploads/` 都需持久化。可设置 `UPLOAD_DIR` 指向其他持久卷。新照片只有上传账号登录后才能读取。旧版 `public/uploads/` 文件仍由静态路径提供，升级时需保留旧目录供已有照片和相册读取。
 
 ## 技术栈
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
+import { uploadPhotos, photoAccept } from "@/lib/photo-upload";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,16 +31,17 @@ export default function Timeline({ moments, tripId }: TimelineProps) {
   const router = useRouter();
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [uploadingId, setUploadingId] = useState<string | null>(null);
-  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const [feedback, setFeedback] = useState<Record<string, string>>({});
 
   async function handleExport(momentId: string, momentTitle: string) {
     if (!tripId) return;
     setExportingId(momentId);
+    setFeedback((current) => ({ ...current, [momentId]: "" }));
     try {
       const res = await fetch(`/api/trips/${tripId}/moments/${momentId}/export`);
       if (!res.ok) {
         const data = await res.json();
-        alert(data.error || "导出失败");
+        setFeedback((current) => ({ ...current, [momentId]: data.error || "导出失败" }));
         return;
       }
       const blob = await res.blob();
@@ -52,25 +54,26 @@ export default function Timeline({ moments, tripId }: TimelineProps) {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch {
-      alert("导出失败");
+      setFeedback((current) => ({ ...current, [momentId]: "导出失败，请重试" }));
     } finally {
       setExportingId(null);
     }
   }
 
   async function handleQuickUpload(momentId: string, files: FileList) {
-    if (!tripId) return;
+    if (!tripId || uploadingId) return;
     setUploadingId(momentId);
-    for (const file of Array.from(files)) {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("momentId", momentId);
-      try {
-        await fetch("/api/upload", { method: "POST", body: formData });
-      } catch {}
+    setFeedback((current) => ({ ...current, [momentId]: "" }));
+    try {
+      const result = await uploadPhotos(files, momentId);
+      setFeedback((current) => ({
+        ...current,
+        [momentId]: [`已上传 ${result.photos.length} 张照片`, ...result.failures].join("\n"),
+      }));
+      if (result.photos.length) router.refresh();
+    } finally {
+      setUploadingId(null);
     }
-    setUploadingId(null);
-    router.refresh();
   }
 
   if (moments.length === 0) {
@@ -116,6 +119,9 @@ export default function Timeline({ moments, tripId }: TimelineProps) {
                     </svg>
                     {moment.location}
                   </span>
+                )}
+                {feedback[moment.id] && (
+                  <p role="status" className="mt-3 whitespace-pre-line break-words text-sm">{feedback[moment.id]}</p>
                 )}
               </div>
 
@@ -193,11 +199,12 @@ export default function Timeline({ moments, tripId }: TimelineProps) {
                           : "添加照片"
                       )}
                       <input
-                        ref={(el) => { fileInputRefs.current[moment.id] = el; }}
                         type="file"
-                        accept="image/*"
+                        accept={photoAccept}
+                        disabled={uploadingId !== null}
+                        aria-label={`为${moment.title}添加照片`}
                         multiple
-                        className="hidden"
+                        className="sr-only"
                         onChange={(e) => {
                           if (e.target.files && e.target.files.length > 0) {
                             handleQuickUpload(moment.id, e.target.files);
@@ -213,7 +220,7 @@ export default function Timeline({ moments, tripId }: TimelineProps) {
                         <button
                           type="button"
                           onClick={() => handleExport(moment.id, moment.title)}
-                          disabled={exportingId === moment.id}
+                          disabled={exportingId !== null}
                           className="flex items-center gap-1.5 text-xs text-ink-light/50 hover:text-film-brown transition-colors disabled:opacity-50"
                         >
                           <svg width="14" height="14" className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>

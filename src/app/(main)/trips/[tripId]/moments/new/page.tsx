@@ -54,17 +54,28 @@ export default function NewMomentPage() {
   }
 
   async function handleDone() {
-    if (coverPhotoId && savedMomentId) {
-      try {
-        await fetch(`/api/trips/${tripId}/moments/${savedMomentId}`, {
+    setError("");
+    setLoading(true);
+    try {
+      if (coverPhotoId && savedMomentId) {
+        const response = await fetch(`/api/trips/${tripId}/moments/${savedMomentId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ coverPhotoId }),
         });
-      } catch {}
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          setError(body?.error || "保存封面失败，请重试");
+          return;
+        }
+      }
+      router.push(`/trips/${tripId}`);
+      router.refresh();
+    } catch {
+      setError("保存封面失败，请重试");
+    } finally {
+      setLoading(false);
     }
-    router.push(`/trips/${tripId}`);
-    router.refresh();
   }
 
   return (
@@ -182,18 +193,19 @@ export default function NewMomentPage() {
               <span className="font-medium">节点已保存！现在可以上传照片</span>
             </div>
 
+            {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
             <PhotoUpload
               momentId={savedMomentId}
               photos={photos}
               onPhotosChange={setPhotos}
               coverPhotoId={coverPhotoId}
               onCoverChange={setCoverPhotoId}
-              mode="create"
             />
           </div>
 
           <div className="flex justify-end">
-            <button onClick={handleDone} className="btn-primary">
+            <button onClick={handleDone}
+              disabled={loading} className="btn-primary">
               完成
             </button>
           </div>

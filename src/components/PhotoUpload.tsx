@@ -1,12 +1,9 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState } from "react";
+import { photoAccept, uploadPhotos, type UploadedPhoto } from "@/lib/photo-upload";
 
-export interface UploadedPhoto {
-  id?: string;
-  url: string;
-  caption?: string | null;
-}
+export type { UploadedPhoto } from "@/lib/photo-upload";
 
 interface PhotoUploadProps {
   momentId?: string;
@@ -14,7 +11,6 @@ interface PhotoUploadProps {
   onPhotosChange: (photos: UploadedPhoto[]) => void;
   coverPhotoId?: string | null;
   onCoverChange?: (photoId: string | null) => void;
-  mode?: "create" | "edit";
 }
 
 export default function PhotoUpload({
@@ -23,61 +19,40 @@ export default function PhotoUpload({
   onPhotosChange,
   coverPhotoId,
   onCoverChange,
-  mode = "create",
 }: PhotoUploadProps) {
   const [uploading, setUploading] = useState(false);
   const [deletingIds, setDeletingIds] = useState<Set<string>>(new Set());
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [feedback, setFeedback] = useState("");
+  const busy = uploading || deletingIds.size > 0;
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const input = e.currentTarget;
+    if (busy || !input.files?.length) return;
 
     setUploading(true);
-
-    const newPhotos: UploadedPhoto[] = [];
-
-    for (const file of Array.from(files)) {
-      const formData = new FormData();
-      formData.append("file", file);
-      if (momentId) formData.append("momentId", momentId);
-
-      try {
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          newPhotos.push({
-            id: data.id,
-            url: data.url,
-            caption: data.caption || "",
-          });
-        }
-      } catch {
-        console.error("Upload failed for", file.name);
-      }
-    }
-
-    onPhotosChange([...photos, ...newPhotos]);
-    setUploading(false);
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+    setFeedback("");
+    try {
+      const result = await uploadPhotos(input.files, momentId);
+      if (result.photos.length) onPhotosChange([...photos, ...result.photos]);
+      setFeedback([`已上传 ${result.photos.length} 张照片`, ...result.failures].join("\n"));
+    } finally {
+      input.value = "";
+      setUploading(false);
     }
   }
 
   async function removePhoto(index: number) {
     const photo = photos[index];
+    if (busy || !photo) return;
+    setFeedback("");
 
-    if (mode === "edit" && photo.id) {
+    if (photo.id) {
       setDeletingIds((prev) => new Set(prev).add(photo.id!));
       try {
         const res = await fetch(`/api/photos/${photo.id}`, { method: "DELETE" });
-        if (!res.ok) return;
+        if (!res.ok && res.status !== 404) throw new Error("无法删除照片");
       } catch {
+        setFeedback("删除失败，请重试");
         return;
       } finally {
         setDeletingIds((prev) => {
@@ -132,10 +107,11 @@ export default function PhotoUpload({
 
               <div className="absolute inset-0 rounded-lg bg-black/0 group-hover:bg-black/30 transition-all" />
 
-              <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute top-1.5 right-1.5 flex gap-1">
                 {photo.id && onCoverChange && (
                   <button
                     type="button"
+                  disabled={busy}
                     onClick={() => setCover(photo.id!)}
                     className={`w-6 h-6 rounded-full text-white text-[10px] flex items-center justify-center shadow-md transition-colors ${
                       isCover(photo) ? "bg-[#8B7355]" : "bg-black/50 hover:bg-[#8B7355]"
@@ -149,6 +125,7 @@ export default function PhotoUpload({
                 )}
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => removePhoto(index)}
                   className="w-6 h-6 bg-red-500/80 hover:bg-red-600 text-white rounded-full text-xs flex items-center justify-center shadow-md transition-colors"
                   title="删除照片"
@@ -210,19 +187,21 @@ export default function PhotoUpload({
             </>
           )}
           <input
-            ref={fileInputRef}
             type="file"
-            accept="image/*"
+            accept={photoAccept}
+            disabled={busy}
+            aria-label="添加照片"
             multiple
             onChange={handleFileChange}
-            className="hidden"
+            className="sr-only"
           />
         </label>
       </div>
 
+      {feedback && <p role="status" className="mt-3 whitespace-pre-line break-words text-sm">{feedback}</p>}
       {photos.length > 0 && onCoverChange && (
         <p className="mt-3 text-xs text-ink-light/60">
-          悬停照片后点击 ★ 可设为节点封面
+          点击 ★ 可设为节点封面
         </p>
       )}
     </div>

@@ -142,18 +142,6 @@ export default function EditMomentPage() {
     }
   }
 
-  async function handleCoverChange(photoId: string | null) {
-    setCoverPhotoId(photoId);
-
-    try {
-      await fetch(`/api/trips/${tripId}/moments/${momentId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ coverPhotoId: photoId }),
-      });
-    } catch {}
-  }
-
   if (loading) {
     return (
       <div className="max-w-3xl mx-auto py-20 text-center text-ink-light">
@@ -256,15 +244,14 @@ export default function EditMomentPage() {
         <div className="card">
           <h3 className="font-serif text-lg font-bold text-ink mb-1">照片管理</h3>
           <p className="text-xs text-ink-light mb-4">
-            上传多张照片，悬停可删除或设为封面
+            可上传多张照片，并设为封面或删除。封面随节点一起保存。
           </p>
           <PhotoUpload
             momentId={momentId}
             photos={photos}
             onPhotosChange={setPhotos}
             coverPhotoId={coverPhotoId}
-            onCoverChange={handleCoverChange}
-            mode="edit"
+            onCoverChange={setCoverPhotoId}
           />
         </div>
 

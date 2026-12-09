@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { readFile } from "fs/promises";
-import path from "path";
+import { resolvePhoto } from "@/lib/photo-storage";
 
 export async function GET(
   _req: Request,
@@ -20,7 +20,7 @@ export async function GET(
       trip: { userId: session.user.id },
     },
     include: {
-      photos: { orderBy: { sortOrder: "asc" } },
+      photos: { orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] },
       trip: { select: { title: true, city: true } },
     },
   });
@@ -34,18 +34,21 @@ export async function GET(
   }
 
   const photosBase64: { data: string; caption: string }[] = [];
-  for (const photo of moment.photos) {
-    try {
-      const filePath = path.join(process.cwd(), "public", photo.url);
-      const buffer = await readFile(filePath);
-      const ext = photo.url.split(".").pop()?.toLowerCase() || "jpg";
-      const mime =
-        ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : ext === "gif" ? "image/gif" : "image/jpeg";
-      const base64 = `data:${mime};base64,${buffer.toString("base64")}`;
-      photosBase64.push({ data: base64, caption: photo.caption || "" });
-    } catch {
-      continue;
+  const orderedPhotos = [...moment.photos];
+  const coverIndex = orderedPhotos.findIndex((photo) => photo.id === moment.coverPhotoId);
+  if (coverIndex > 0) orderedPhotos.unshift(...orderedPhotos.splice(coverIndex, 1));
+
+  for (const photo of orderedPhotos) {
+    const stored = resolvePhoto(photo.url, session.user.id);
+    const buffer = stored && await readFile(stored.path).catch(() => null);
+    if (!stored || !buffer) {
+      return NextResponse.json(
+        { error: "照片文件缺失，请在节点中移除缺失照片后再导出" },
+        { status: 409 }
+      );
     }
+    const data = `data:${stored.mime};base64,${buffer.toString("base64")}`;
+    photosBase64.push({ data, caption: photo.caption || "" });
   }
 
   const dateStr = new Date(moment.happenedAt).toLocaleDateString("zh-CN", {
@@ -67,9 +70,22 @@ export async function GET(
   return new NextResponse(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${encodeURIComponent(moment.title)}-album.html"`,
+      "Content-Disposition": "attachment; filename=album.html",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+function escapeHtml(text: string) {
+  const entities: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return text.replace(/[&<>"']/g, (character) => entities[character]);
 }
 
 function generateAlbumHTML(data: {
@@ -89,12 +105,12 @@ function generateAlbumHTML(data: {
           ${Array.from({ length: 8 }).map(() => '<div class="perf"></div>').join("")}
         </div>
         <div class="photo-inner">
-          <img src="${photo.data}" alt="${photo.caption}" loading="lazy" />
+          <img src="${photo.data}" alt="${escapeHtml(photo.caption)}" loading="lazy" />
         </div>
         <div class="film-strip-bottom">
           ${Array.from({ length: 8 }).map(() => '<div class="perf"></div>').join("")}
         </div>
-        ${photo.caption ? `<div class="caption">${photo.caption}</div>` : ""}
+        ${photo.caption ? `<div class="caption">${escapeHtml(photo.caption)}</div>` : ""}
         <div class="frame-number">${String(i + 1).padStart(2, "0")}</div>
       </div>`
     )
@@ -104,11 +120,10 @@ function generateAlbumHTML(data: {
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${data.momentTitle} — 电子相册</title>
+<title>${escapeHtml(data.momentTitle)} — 电子相册</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Caveat:wght@400;600&display=swap');
-
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
@@ -231,6 +246,8 @@ function generateAlbumHTML(data: {
     line-height: 2;
     color: rgba(245,234,217,0.65);
     font-style: italic;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     border-left: 2px solid rgba(245,234,217,0.1);
     padding-left: 1.5rem;
     text-align: left;
@@ -370,14 +387,14 @@ function generateAlbumHTML(data: {
       ${Array.from({ length: 20 }).map(() => '<div class="hole"></div>').join("")}
     </div>
 
-    <div class="cover-city">${data.city}</div>
-    <h1 class="cover-title">${data.momentTitle}</h1>
-    <div class="cover-trip">${data.tripTitle}</div>
+    <div class="cover-city">${escapeHtml(data.city)}</div>
+    <h1 class="cover-title">${escapeHtml(data.momentTitle)}</h1>
+    <div class="cover-trip">${escapeHtml(data.tripTitle)}</div>
 
     <div class="divider"></div>
 
-    <div class="cover-date">${data.date}</div>
-    ${data.location ? `<div class="cover-location"><span>📍</span> ${data.location}</div>` : ""}
+    <div class="cover-date">${escapeHtml(data.date)}</div>
+    ${data.location ? `<div class="cover-location"><span>📍</span> ${escapeHtml(data.location)}</div>` : ""}
 
     <div class="film-border-h" style="margin-top: 3rem;">
       ${Array.from({ length: 20 }).map(() => '<div class="hole"></div>').join("")}
@@ -389,7 +406,7 @@ function generateAlbumHTML(data: {
       ? `
   <!-- 日记 -->
   <section class="journal">
-    <div class="journal-content">${data.content.replace(/\n/g, "<br>")}</div>
+    <div class="journal-content">${escapeHtml(data.content)}</div>
   </section>
   `
       : ""
@@ -404,7 +421,7 @@ function generateAlbumHTML(data: {
   <section class="colophon">
     <div class="divider"></div>
     <div class="colophon-logo">家庭旅行日记</div>
-    <div class="colophon-count">${data.photos.length} 张照片 · ${data.date}</div>
+    <div class="colophon-count">${data.photos.length} 张照片 · ${escapeHtml(data.date)}</div>
   </section>
 
 </body>
