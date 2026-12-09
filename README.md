@@ -36,6 +36,16 @@ npm run dev
 
 部署完整应用时，使用单实例 Node.js 服务。配置 `AUTH_URL`、`AUTH_SECRET` 和 SQLite 连接，执行数据库初始化后运行 `npm run build` 和 `npm run start`。SQLite 数据库与 `data/uploads/` 都需持久化。可设置 `UPLOAD_DIR` 指向其他持久卷。新照片只有上传账号登录后才能读取。旧版 `public/uploads/` 文件仍由静态路径提供，升级时需保留旧目录供已有照片和相册读取。
 
+
+在 Windows 上，如果 `prisma db push` 报 `Schema engine error`，可从同一份 Prisma schema 生成 SQL 来初始化**全新的数据库**。先让 `DATABASE_URL` 指向新库，再执行：
+
+```bash
+npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script --output prisma/init.local.sql
+npx prisma db execute --schema prisma/schema.prisma --file prisma/init.local.sql
+```
+
+已有数据的库需保留原文件，升级时使用常规的 Prisma schema 更新流程。
+
 ## 技术栈
 
 Next.js 14 App Router、React、TypeScript、Tailwind CSS、Auth.js、Prisma 和 SQLite。
